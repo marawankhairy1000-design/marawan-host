@@ -41,39 +41,42 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
+// -- Browser launch --
 async function getBrowser() {
   return await playwright.launch({
     args: chromium.args,
     executablePath: await chromium.executablePath(),
-    headless: chromium.headless,
+    headless: true, // ✅ التعديل هنا
   });
 }
 
-// -- دالة السحب --
+// -- Capture page + assets --
 async function renderAndCapture(url) {
   const browser = await getBrowser();
   const page = await browser.newPage();
   const assets = new Map();
 
+  // نعترض كل الطلبات ونحفظ الملفات (CSS, JS, Images, Fonts)
   await page.route('**/*', async (route) => {
     const req = route.request();
     const type = req.resourceType();
     const reqUrl = req.url();
-    
+
     if (['stylesheet', 'script', 'image', 'font'].includes(type) && !reqUrl.startsWith('data:')) {
-        try {
-            const response = await route.fetch();
-            if (response.ok()) {
-                const buffer = await response.body();
-                assets.set(reqUrl, { buffer, type: response.headers()['content-type'] || '' });
-            }
-        } catch (e) {}
+      try {
+        const response = await route.fetch();
+        if (response.ok()) {
+          const buffer = await response.body();
+          assets.set(reqUrl, { buffer, type: response.headers()['content-type'] || '' });
+        }
+      } catch (e) {}
     }
     await route.continue();
   });
 
   try {
     await page.goto(url, { waitUntil: 'networkidle', timeout: TIMEOUT });
+
     // Scroll عشان تحميل الصور اللي بتظهر متأخر
     await page.evaluate(async () => {
       await new Promise((resolve) => {
@@ -85,6 +88,7 @@ async function renderAndCapture(url) {
         }, 100);
       });
     });
+
     await page.waitForTimeout(2000);
     const html = await page.content();
     return { html, pageUrl: page.url(), assets };
@@ -93,6 +97,7 @@ async function renderAndCapture(url) {
   }
 }
 
+// -- Fix links inside HTML so it works offline --
 function processFiles(html, pageUrl, assets) {
   const $ = cheerio.load(html);
   const files = new Map();
@@ -103,11 +108,11 @@ function processFiles(html, pageUrl, assets) {
       const u = new URL(assetUrl);
       let ext = path.extname(u.pathname).split('?')[0];
       if (!ext) ext = data.type.includes('css') ? '.css' : data.type.includes('javascript') ? '.js' : '.bin';
-      
+
       const filename = (u.pathname.split('/').pop() || 'file').split('?')[0] || `file${ext}`;
       const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || `file${ext}`;
       const filePath = `assets/${safeName}`;
-      
+
       let finalPath = filePath;
       let counter = 1;
       while (files.has(finalPath)) {
@@ -171,13 +176,13 @@ module.exports = async function handler(req, res) {
       if (rateLimit(req, res)) return;
       const body = await readBody(req);
       const target = new URL(body.url.includes('://') ? body.url : 'https://' + body.url);
-      
+
       if (BLACKLIST.includes(target.hostname.toLowerCase())) return send(res, 403, { error: 'BLACKLISTED TARGET' });
 
       const captured = await renderAndCapture(target.href);
       const files = processFiles(captured.html, captured.pageUrl, captured.assets);
       const snapshotId = await saveSnapshot(files);
-      
+
       let bytes = 0;
       for (const buf of files.values()) bytes += buf.length;
 
@@ -191,7 +196,7 @@ module.exports = async function handler(req, res) {
 
       const zip = new JSZip();
       for (const [name, data] of files) zip.file(name, data);
-      
+
       const buffer = await zip.generateAsync({ type: 'nodebuffer' });
       res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="lrz_site.zip"' });
       return res.end(buffer);
