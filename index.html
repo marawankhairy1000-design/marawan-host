@@ -10,11 +10,9 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: 'Fira Code', monospace; min-height: 100vh; overflow-x: hidden; }
   
+  /* الفيديو في الخلفية بصوت وبيعيد نفسه */
   .bg-video { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: -2; filter: grayscale(100%) contrast(1.2) brightness(0.4); }
   .video-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at center, transparent 0%, #000000 90%); z-index: -1; }
-  
-  #soundBtn { position: fixed; bottom: 20px; right: 20px; z-index: 1001; background: rgba(0,0,0,0.7); border: 1px solid #444; color: #fff; padding: 12px; border-radius: 50%; cursor: pointer; font-size: 20px; transition: 0.3s; }
-  #soundBtn:hover { background: #222; }
 
   .app-container { display: none; flex-direction: column; min-height: 100vh; }
   header { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); }
@@ -67,9 +65,9 @@
 </head>
 <body>
 
-<video class="bg-video" id="bgVideo" src="https://files.catbox.moe/4t07hc.mp4" autoplay loop muted playsinline></video>
+<!-- الفيديو في الخلفية (بدون muted عشان يشتغل بصوت، و loop عشان يعيد نفسه) -->
+<video class="bg-video" id="bgVideo" src="https://files.catbox.moe/4t07hc.mp4" autoplay loop playsinline></video>
 <div class="video-overlay"></div>
-<button id="soundBtn" onclick="toggleSound()" title="Toggle Sound">🔇</button>
 
 <div id="blacklist-screen">
   <h1>BLACKLISTED</h1>
@@ -147,14 +145,15 @@
   let isSignup = false;
   let lastCleanCode = '';
 
-  // --- Video Logic ---
+  // محاولة تشغيل الفيديو بالصوت
   const video = document.getElementById('bgVideo');
-  const soundBtn = document.getElementById('soundBtn');
-  let isMuted = true;
-
-  window.addEventListener('load', () => { video.play().catch(e => console.log('Autoplay prevented:', e)); });
-  document.body.addEventListener('click', function initVideo() { if (video.paused) video.play().catch(() => {}); document.body.removeEventListener('click', initVideo); }, { once: true });
-  function toggleSound() { isMuted = !isMuted; video.muted = isMuted; soundBtn.innerText = isMuted ? '🔇' : '🔊'; if (!isMuted) video.play().catch(() => {}); }
+  window.addEventListener('load', () => {
+    video.play().catch(e => {
+      console.log('Autoplay with sound blocked. Trying muted...');
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  });
 
   // --- Auth Logic ---
   function toggleAuth() {
