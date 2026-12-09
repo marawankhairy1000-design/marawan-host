@@ -9,16 +9,12 @@ const chromium = require('@sparticuz/chromium');
 const prettier = require('prettier');
 
 const MAX_BODY = 4 * 1024 * 1024;
-const MAX_TOTAL = 50 * 1024 * 1024;
-const MAX_PAGES = 10;
-const TIMEOUT = 20000;
+const TIMEOUT = 30000;
 const SNAP_DIR = path.join('/tmp', 'lrz-snapshots');
-const VERSION = '14.0.0';
+const VERSION = '15.0.0';
+const BLACKLIST = ['localhost', '127.0.0.1'];
 
-// -- BLACKLIST --
-// ضيف الروابط اللي عايز تمنعها هنا (من غير https://)
-const BLACKLIST = ['localhost', '127.0.0.1']; 
-
+// -- Rate Limit --
 const rate = new Map();
 function rateLimit(req, res, max = 20) {
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
@@ -53,11 +49,32 @@ async function getBrowser() {
   });
 }
 
-async function renderPage(url) {
+// -- دالة السحب --
+async function renderAndCapture(url) {
   const browser = await getBrowser();
   const page = await browser.newPage();
+  const assets = new Map();
+
+  await page.route('**/*', async (route) => {
+    const req = route.request();
+    const type = req.resourceType();
+    const reqUrl = req.url();
+    
+    if (['stylesheet', 'script', 'image', 'font'].includes(type) && !reqUrl.startsWith('data:')) {
+        try {
+            const response = await route.fetch();
+            if (response.ok()) {
+                const buffer = await response.body();
+                assets.set(reqUrl, { buffer, type: response.headers()['content-type'] || '' });
+            }
+        } catch (e) {}
+    }
+    await route.continue();
+  });
+
   try {
     await page.goto(url, { waitUntil: 'networkidle', timeout: TIMEOUT });
+    // Scroll عشان تحميل الصور اللي بتظهر متأخر
     await page.evaluate(async () => {
       await new Promise((resolve) => {
         let totalHeight = 0;
@@ -68,48 +85,64 @@ async function renderPage(url) {
         }, 100);
       });
     });
-    await page.waitForTimeout(1500);
-    return { text: await page.content(), url: page.url() };
+    await page.waitForTimeout(2000);
+    const html = await page.content();
+    return { html, pageUrl: page.url(), assets };
   } finally {
     await browser.close();
   }
 }
 
-async function buildSnapshot(raw) {
-  const start = new URL(raw);
-  const queue = [start.href], seen = new Set(), pages = [], files = new Map(), errors = [];
-  let total = 0;
+function processFiles(html, pageUrl, assets) {
+  const $ = cheerio.load(html);
+  const files = new Map();
+  const urlToPath = new Map();
 
-  while (queue.length && pages.length < MAX_PAGES) {
-    const pUrl = queue.shift();
-    if (seen.has(pUrl)) continue;
-    seen.add(pUrl);
+  for (const [assetUrl, data] of assets) {
     try {
-      const r = await renderPage(pUrl);
-      pages.push({ url: r.url, html: r.text });
-      total += Buffer.byteLength(r.text);
-    } catch (e) { errors.push({ url: pUrl, error: e.message }); }
+      const u = new URL(assetUrl);
+      let ext = path.extname(u.pathname).split('?')[0];
+      if (!ext) ext = data.type.includes('css') ? '.css' : data.type.includes('javascript') ? '.js' : '.bin';
+      
+      const filename = (u.pathname.split('/').pop() || 'file').split('?')[0] || `file${ext}`;
+      const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || `file${ext}`;
+      const filePath = `assets/${safeName}`;
+      
+      let finalPath = filePath;
+      let counter = 1;
+      while (files.has(finalPath)) {
+        finalPath = `assets/${path.parse(safeName).name}_${counter}${ext}`;
+        counter++;
+      }
+      files.set(finalPath, data.buffer);
+      urlToPath.set(assetUrl, finalPath);
+    } catch {}
   }
 
-  const pageMap = new Map();
-  pages.forEach((p, i) => {
-    const fileName = i === 0 ? 'index.html' : `page-${i}.html`;
-    pageMap.set(p.url, fileName);
-    files.set(fileName, Buffer.from(p.html));
+  $('script[src], link[href], img[src], source[src], video[src], audio[src]').each((_, el) => {
+    const attr = $(el).attr('src') ? 'src' : 'href';
+    const orig = $(el).attr(attr);
+    if (!orig) return;
+    try {
+      const absUrl = new URL(orig, pageUrl).href;
+      if (urlToPath.has(absUrl)) $(el).attr(attr, urlToPath.get(absUrl));
+    } catch {}
   });
 
-  return { pages, files, errors, totalBytes: total };
+  files.set('index.html', Buffer.from($.html()));
+  return files;
 }
 
-async function saveSnapshot(snap) {
+async function saveSnapshot(files) {
   await fs.mkdir(SNAP_DIR, { recursive: true });
   const id = crypto.randomBytes(16).toString('hex');
   const dir = path.join(SNAP_DIR, id);
   await fs.mkdir(dir, { recursive: true });
-  for (const [name, buf] of snap.files) {
-    await fs.writeFile(path.join(dir, name), buf);
+  for (const [name, buf] of files) {
+    const full = path.join(dir, name);
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, buf);
   }
-  await fs.writeFile(path.join(dir, 'meta.json'), JSON.stringify({ pages: snap.pages.length, errors: snap.errors }));
   return id;
 }
 
@@ -117,65 +150,66 @@ async function loadSnapshot(id) {
   const dir = path.join(SNAP_DIR, id);
   try {
     const files = new Map();
-    const items = await fs.readdir(dir);
-    for (const item of items) {
-      if (item !== 'meta.json') files.set(item, await fs.readFile(path.join(dir, item)));
+    async function walk(base, relPath) {
+      const items = await fs.readdir(base, { withFileTypes: true });
+      for (const item of items) {
+        const full = path.join(base, item.name);
+        const relName = relPath ? relPath + '/' + item.name : item.name;
+        if (item.isDirectory()) await walk(full, relName);
+        else files.set(relName, await fs.readFile(full));
+      }
     }
-    return { files };
+    await walk(dir, '');
+    return files;
   } catch { return null; }
 }
 
 module.exports = async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
-    if (req.method === 'GET' && url.pathname === '/api/health') {
-      return send(res, 200, { ok: true, version: VERSION });
-    }
-
     if (req.method === 'POST' && url.pathname === '/api/scan') {
       if (rateLimit(req, res)) return;
       const body = await readBody(req);
       const target = new URL(body.url.includes('://') ? body.url : 'https://' + body.url);
       
-      if (BLACKLIST.includes(target.hostname.toLowerCase())) {
-        return send(res, 403, { error: 'BLACKLISTED TARGET' });
-      }
+      if (BLACKLIST.includes(target.hostname.toLowerCase())) return send(res, 403, { error: 'BLACKLISTED TARGET' });
 
-      const snap = await buildSnapshot(target.href);
-      const snapshotId = await saveSnapshot(snap);
-      return send(res, 200, { ok: true, snapshotId, pages: snap.pages.length, bytes: snap.totalBytes, errors: snap.errors });
+      const captured = await renderAndCapture(target.href);
+      const files = processFiles(captured.html, captured.pageUrl, captured.assets);
+      const snapshotId = await saveSnapshot(files);
+      
+      let bytes = 0;
+      for (const buf of files.values()) bytes += buf.length;
+
+      return send(res, 200, { ok: true, snapshotId, pages: 1, bytes, assets: files.size });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/export') {
       const body = await readBody(req);
-      const snap = await loadSnapshot(body.snapshotId);
-      if (!snap) return send(res, 404, { error: 'Snapshot expired' });
+      const files = await loadSnapshot(body.snapshotId);
+      if (!files) return send(res, 404, { error: 'Snapshot expired' });
 
       const zip = new JSZip();
-      for (const [name, data] of snap.files) zip.file(name, data);
+      for (const [name, data] of files) zip.file(name, data);
       
       const buffer = await zip.generateAsync({ type: 'nodebuffer' });
-      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="site.zip"' });
+      res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="lrz_site.zip"' });
       return res.end(buffer);
     }
 
     if (req.method === 'POST' && url.pathname === '/api/analyze') {
       const body = await readBody(req);
       let code = body.source;
-      
       try { code = code.replace(/\\u([\da-f]{4})/gi, (_,h) => String.fromCharCode(parseInt(h, 16))); } catch {}
       try { code = code.replace(/\\x([\da-f]{2})/gi, (_,h) => String.fromCharCode(parseInt(h, 16))); } catch {}
-      
       let formatted = code;
-      try {
-        formatted = await prettier.format(code, { parser: 'babel' });
-      } catch {}
-
+      try { formatted = await prettier.format(code, { parser: 'babel' }); } catch {}
       return send(res, 200, { formatted, decoded: code });
     }
 
     return send(res, 404, { error: 'Not found' });
   } catch (e) {
+    console.error(e);
     return send(res, 500, { error: e.message });
   }
 };
