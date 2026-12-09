@@ -6,207 +6,76 @@
 <title>LRZ DUMPER | Advanced Extractor</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #000000;
-    --text: #ffffff;
-    --glass: rgba(10, 10, 10, 0.75);
-    --border: rgba(255, 255, 255, 0.15);
-    --muted: #888888;
-  }
-  
+  :root { --bg: #000; --text: #fff; --glass: rgba(10, 10, 10, 0.75); --border: rgba(255, 255, 255, 0.15); --muted: #888; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Fira Code', monospace; min-height: 100vh; overflow-x: hidden; }
   
-  body { 
-    background: var(--bg); 
-    color: var(--text); 
-    font-family: 'Fira Code', monospace; 
-    min-height: 100vh; 
-    overflow-x: hidden;
-  }
-
-  /* Video Background */
-  .bg-video {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    object-fit: cover;
-    z-index: -2;
-    filter: grayscale(100%) contrast(1.2) brightness(0.4);
-  }
+  .bg-video { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: -2; filter: grayscale(100%) contrast(1.2) brightness(0.4); }
+  .video-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at center, transparent 0%, #000000 90%); z-index: -1; }
   
-  .video-overlay {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    background: radial-gradient(circle at center, transparent 0%, #000000 90%);
-    z-index: -1;
-  }
+  #soundBtn { position: fixed; bottom: 20px; right: 20px; z-index: 1001; background: rgba(0,0,0,0.7); border: 1px solid #444; color: #fff; padding: 12px; border-radius: 50%; cursor: pointer; font-size: 20px; transition: 0.3s; }
+  #soundBtn:hover { background: #222; }
 
-  /* Global Layout */
   .app-container { display: none; flex-direction: column; min-height: 100vh; }
-  
-  /* Header */
-  header { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    padding: 20px 40px; 
-    border-bottom: 1px solid var(--border); 
-    background: rgba(0,0,0,0.5);
-    backdrop-filter: blur(10px);
-  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); }
   .logo { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
   .logo::before { content: ''; display: inline-block; width: 10px; height: 10px; background: var(--text); border-radius: 50%; box-shadow: 0 0 15px var(--text); }
   .user-info { display: flex; align-items: center; gap: 15px; font-size: 14px; font-weight: 600; }
   .user-info button { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 8px 16px; cursor: pointer; border-radius: 6px; transition: 0.2s; font-family: 'Fira Code'; }
   .user-info button:hover { background: var(--text); color: var(--bg); }
 
-  /* Container */
   .main-content { max-width: 1200px; margin: 40px auto; padding: 0 20px; width: 100%; display: flex; flex-direction: column; gap: 25px; z-index: 10; }
-  
-  /* Tabs */
   .tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
   .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; padding: 12px 24px; border-radius: 8px; transition: 0.3s; font-family: 'Syne', sans-serif; text-transform: uppercase; letter-spacing: 1px; }
   .tab-btn:hover { color: var(--text); }
   .tab-btn.active { color: var(--text); background: var(--glass); border-color: var(--border); backdrop-filter: blur(10px); }
-
   .tab-content { display: none; flex-direction: column; gap: 20px; }
   .tab-content.active { display: flex; }
 
-  /* Glass Panels */
-  .glass-panel { 
-    background: var(--glass); 
-    border: 1px solid var(--border); 
-    padding: 30px; 
-    border-radius: 12px;
-    backdrop-filter: blur(15px);
-  }
-
-  /* Inputs */
+  .glass-panel { background: var(--glass); border: 1px solid var(--border); padding: 30px; border-radius: 12px; backdrop-filter: blur(15px); }
   .input-group { display: flex; gap: 15px; }
-  .input-group input { 
-    flex: 1; 
-    padding: 16px 20px; 
-    background: rgba(0,0,0,0.5); 
-    border: 1px solid var(--border); 
-    color: var(--text); 
-    border-radius: 8px; 
-    font-family: 'Fira Code', monospace; 
-    font-size: 14px; 
-    outline: none; 
-  }
+  .input-group input { flex: 1; padding: 16px 20px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-family: 'Fira Code', monospace; font-size: 14px; outline: none; }
   .input-group input:focus { border-color: var(--text); }
-  
-  .btn-primary { 
-    padding: 16px 32px; 
-    background: var(--text); 
-    color: var(--bg); 
-    border: none; 
-    border-radius: 8px; 
-    font-family: 'Fira Code', monospace; 
-    font-weight: 700; 
-    cursor: pointer; 
-    transition: 0.3s; 
-    text-transform: uppercase;
-  }
+  .btn-primary { padding: 16px 32px; background: var(--text); color: var(--bg); border: none; border-radius: 8px; font-family: 'Fira Code', monospace; font-weight: 700; cursor: pointer; transition: 0.3s; text-transform: uppercase; }
   .btn-primary:hover { opacity: 0.8; }
   .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  /* Stats */
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 25px; }
   .stat-box { background: rgba(0,0,0,0.4); border: 1px solid var(--border); padding: 15px; border-radius: 8px; text-align: center; }
   .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
   .stat-value { font-size: 20px; font-weight: 700; }
 
-  /* Output Grids */
   .output-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   @media(max-width: 768px) { .output-grid { grid-template-columns: 1fr; } .input-group { flex-direction: column; } }
-  
   .box-header { font-size: 12px; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; }
-  .log-box, .code-box { 
-    background: rgba(0,0,0,0.6); 
-    border: 1px solid var(--border); 
-    padding: 15px; 
-    border-radius: 8px; 
-    font-size: 13px; 
-    height: 300px; 
-    overflow-y: auto; 
-    color: #ccc; 
-    white-space: pre-wrap;
-  }
-  .log-success { color: #fff; font-weight: bold; }
-  .log-error { color: #ff4444; font-weight: bold; }
+  .log-box, .code-box { background: rgba(0,0,0,0.6); border: 1px solid var(--border); padding: 15px; border-radius: 8px; font-size: 13px; height: 300px; overflow-y: auto; color: #ccc; white-space: pre-wrap; }
+  .log-success { color: #fff; font-weight: bold; } .log-error { color: #ff4444; font-weight: bold; }
 
-  /* Textarea */
-  textarea { 
-    width: 100%; 
-    height: 200px; 
-    background: rgba(0,0,0,0.6); 
-    border: 1px solid var(--border); 
-    color: var(--text); 
-    padding: 15px; 
-    border-radius: 8px; 
-    font-family: 'Fira Code', monospace; 
-    font-size: 13px; 
-    outline: none; 
-    resize: vertical; 
-    margin-bottom: 15px;
-  }
+  textarea { width: 100%; height: 200px; background: rgba(0,0,0,0.6); border: 1px solid var(--border); color: var(--text); padding: 15px; border-radius: 8px; font-family: 'Fira Code', monospace; font-size: 13px; outline: none; resize: vertical; margin-bottom: 15px; }
   textarea:focus { border-color: var(--text); }
 
-  /* Auth Screen */
-  #auth-screen { 
-    position: fixed; 
-    inset: 0; 
-    z-index: 1000; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    padding: 20px;
-  }
-  .auth-box { 
-    background: var(--glass); 
-    border: 1px solid var(--border); 
-    backdrop-filter: blur(20px);
-    padding: 40px; 
-    border-radius: 16px; 
-    width: 100%; 
-    max-width: 400px; 
-    display: flex; 
-    flex-direction: column; 
-    gap: 20px; 
-  }
+  #auth-screen { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 20px; }
+  .auth-box { background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(20px); padding: 40px; border-radius: 16px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 20px; }
   .auth-box h2 { font-family: 'Syne', sans-serif; font-size: 24px; text-align: center; letter-spacing: 2px; }
-  .auth-box input { 
-    padding: 15px; 
-    background: rgba(0,0,0,0.5); 
-    border: 1px solid var(--border); 
-    color: var(--text); 
-    border-radius: 8px; 
-    font-family: 'Fira Code', monospace; 
-    outline: none; 
-  }
+  .auth-box input { padding: 15px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-family: 'Fira Code', monospace; outline: none; }
   .auth-box input:focus { border-color: var(--text); }
   .auth-switch { text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline; margin-top: 10px; }
 
-  /* Blacklist Screen */
   #blacklist-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
   #blacklist-screen h1 { font-family: 'Syne', sans-serif; font-size: 60px; color: #ff0000; letter-spacing: 10px; text-shadow: 0 0 30px rgba(255,0,0,0.6); }
 </style>
 </head>
 <body>
 
-<!-- Background Video -->
-<video class="bg-video" src="https://files.catbox.moe/4t07hc.mp4" autoplay loop muted playsinline></video>
+<video class="bg-video" id="bgVideo" src="https://files.catbox.moe/4t07hc.mp4" autoplay loop muted playsinline></video>
 <div class="video-overlay"></div>
+<button id="soundBtn" onclick="toggleSound()" title="Toggle Sound">🔇</button>
 
-<!-- Blacklist Overlay -->
 <div id="blacklist-screen">
   <h1>BLACKLISTED</h1>
   <p style="color:#888; margin-top:20px;">Access denied. Logged out.</p>
 </div>
 
-<!-- Auth Screen -->
 <div id="auth-screen">
   <div class="auth-box">
     <h2 id="auth-title">LOGIN</h2>
@@ -217,7 +86,6 @@
   </div>
 </div>
 
-<!-- Main App -->
 <div id="main-app" class="app-container">
   <header>
     <div class="logo">LRZ DUMPER</div>
@@ -233,7 +101,6 @@
       <button class="tab-btn" onclick="switchTab('cleaner', this)">Code Cleaner</button>
     </div>
 
-    <!-- Extractor -->
     <div id="tab-extractor" class="tab-content active">
       <div class="glass-panel">
         <div class="input-group">
@@ -260,7 +127,6 @@
       </div>
     </div>
 
-    <!-- Cleaner -->
     <div id="tab-cleaner" class="tab-content">
       <div class="glass-panel">
         <textarea id="cleanerInput" placeholder="// Paste obfuscated code here..."></textarea>
@@ -276,12 +142,19 @@
 </div>
 
 <script>
-  // البلاك ليست (تقدر تضيف فيه أي رابط هنا)
   const BLACKLIST = ['localhost', '127.0.0.1'];
-  
   let currentSnapshotId = null;
   let isSignup = false;
   let lastCleanCode = '';
+
+  // --- Video Logic ---
+  const video = document.getElementById('bgVideo');
+  const soundBtn = document.getElementById('soundBtn');
+  let isMuted = true;
+
+  window.addEventListener('load', () => { video.play().catch(e => console.log('Autoplay prevented:', e)); });
+  document.body.addEventListener('click', function initVideo() { if (video.paused) video.play().catch(() => {}); document.body.removeEventListener('click', initVideo); }, { once: true });
+  function toggleSound() { isMuted = !isMuted; video.muted = isMuted; soundBtn.innerText = isMuted ? '🔇' : '🔊'; if (!isMuted) video.play().catch(() => {}); }
 
   // --- Auth Logic ---
   function toggleAuth() {
@@ -290,31 +163,21 @@
     document.getElementById('auth-btn').innerText = isSignup ? 'CREATE ACCOUNT' : 'ENTER';
     document.getElementById('auth-switch').innerText = isSignup ? 'Already have an account? Login' : "Don't have an account? Sign Up";
   }
-
   function submitAuth() {
     const user = document.getElementById('auth-user').value.trim();
     const pass = document.getElementById('auth-pass').value.trim();
     if(!user || !pass) return alert('Fill all fields');
-    
     let users = JSON.parse(localStorage.getItem('lrz_users') || '{}');
     if(isSignup) {
       if(users[user]) return alert('Username already exists');
-      users[user] = pass;
-      localStorage.setItem('lrz_users', JSON.stringify(users));
-      alert('Account created! Please login.');
-      toggleAuth();
+      users[user] = pass; localStorage.setItem('lrz_users', JSON.stringify(users));
+      alert('Account created! Please login.'); toggleAuth();
     } else {
       if(users[user] !== pass) return alert('Invalid credentials');
-      localStorage.setItem('lrz_current_user', user);
-      checkAuthState();
+      localStorage.setItem('lrz_current_user', user); checkAuthState();
     }
   }
-
-  function logout() {
-    localStorage.removeItem('lrz_current_user');
-    checkAuthState();
-  }
-
+  function logout() { localStorage.removeItem('lrz_current_user'); checkAuthState(); }
   function checkAuthState() {
     const user = localStorage.getItem('lrz_current_user');
     if(user) {
@@ -331,19 +194,13 @@
   function switchTab(tabId, btn) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(`tab-${tabId}`).classList.add('active');
-    btn.classList.add('active');
+    document.getElementById(`tab-${tabId}`).classList.add('active'); btn.classList.add('active');
   }
-
   function log(msg, type = 'info') {
     const box = document.getElementById('logBox');
-    const div = document.createElement('div');
-    div.className = `log-${type}`;
-    div.innerText = `> ${msg}`;
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
+    const div = document.createElement('div'); div.className = `log-${type}`; div.innerText = `> ${msg}`;
+    box.appendChild(div); box.scrollTop = box.scrollHeight;
   }
-
   function checkBlacklist(url) {
     try {
       const host = new URL(url.includes('://') ? url : 'https://' + url).hostname.toLowerCase();
@@ -361,103 +218,59 @@
   // --- Actions ---
   async function startScan() {
     const url = document.getElementById('urlInput').value.trim();
-    if(!url) return;
-    if(checkBlacklist(url)) return;
-
+    if(!url) return; if(checkBlacklist(url)) return;
     const btn = document.getElementById('scanBtn');
     btn.disabled = true; btn.innerText = 'SCANNING...';
-    document.getElementById('logBox').innerHTML = '';
-    document.getElementById('downloadBtn').style.display = 'none';
-    document.getElementById('stat-status').innerText = 'RUNNING';
-    document.getElementById('stat-status').style.color = '#ffaa00';
-    
+    document.getElementById('logBox').innerHTML = ''; document.getElementById('downloadBtn').style.display = 'none';
+    document.getElementById('stat-status').innerText = 'RUNNING'; document.getElementById('stat-status').style.color = '#ffaa00';
     log('Initializing scan...', 'success');
-    
     try {
-      const res = await fetch('/api/scan', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url })
-      });
+      const res = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
       const data = await res.json();
-      
       if(!data.ok) throw new Error(data.error || 'Scan failed');
-      
       currentSnapshotId = data.snapshotId;
       document.getElementById('stat-pages').innerText = data.pages || 0;
       document.getElementById('stat-size').innerText = (data.bytes / 1024 / 1024).toFixed(2) + ' MB';
       document.getElementById('reportBox').innerText = JSON.stringify(data, null, 2);
       document.getElementById('downloadBtn').style.display = 'block';
-      
-      document.getElementById('stat-status').innerText = 'DONE';
-      document.getElementById('stat-status').style.color = '#fff';
+      document.getElementById('stat-status').innerText = 'DONE'; document.getElementById('stat-status').style.color = '#fff';
       log('Scan complete successfully.', 'success');
-      
     } catch(e) {
       log('Error: ' + e.message, 'error');
-      document.getElementById('stat-status').innerText = 'FAILED';
-      document.getElementById('stat-status').style.color = '#ff4444';
-    } finally {
-      btn.disabled = false; btn.innerText = 'START EXTRACTION';
-    }
+      document.getElementById('stat-status').innerText = 'FAILED'; document.getElementById('stat-status').style.color = '#ff4444';
+    } finally { btn.disabled = false; btn.innerText = 'START EXTRACTION'; }
   }
 
   async function downloadZip() {
     if(!currentSnapshotId) return;
-    const btn = document.getElementById('downloadBtn');
-    btn.innerText = 'BUILDING ZIP...'; btn.disabled = true;
-    
+    const btn = document.getElementById('downloadBtn'); btn.innerText = 'BUILDING ZIP...'; btn.disabled = true;
     try {
-      const res = await fetch('/api/export', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ snapshotId: currentSnapshotId })
-      });
+      const res = await fetch('/api/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snapshotId: currentSnapshotId }) });
       if(!res.ok) throw new Error('Export failed');
-      
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'lrz_site.zip'; a.click();
+      const blob = await res.blob(); const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'lrz_site.zip'; a.click();
       log('ZIP downloaded.', 'success');
-    } catch(e) {
-      log('Download Error: ' + e.message, 'error');
-    } finally {
-      btn.innerText = 'DOWNLOAD .ZIP'; btn.disabled = false;
-    }
+    } catch(e) { log('Download Error: ' + e.message, 'error'); } finally { btn.innerText = 'DOWNLOAD .ZIP'; btn.disabled = false; }
   }
 
   async function startClean() {
-    const source = document.getElementById('cleanerInput').value;
-    if(!source) return;
-    
-    const btn = document.getElementById('cleanBtn');
-    btn.disabled = true; btn.innerText = 'CLEANING...';
-    
+    const source = document.getElementById('cleanerInput').value; if(!source) return;
+    const btn = document.getElementById('cleanBtn'); btn.disabled = true; btn.innerText = 'CLEANING...';
     try {
-      const res = await fetch('/api/analyze', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source, type: 'auto', decode: true })
-      });
+      const res = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source, type: 'auto', decode: true }) });
       const data = await res.json();
       lastCleanCode = data.formatted || data.decoded || 'No output';
       document.getElementById('cleanOutput').innerText = lastCleanCode;
       document.getElementById('dlCleanBtn').style.display = 'block';
-    } catch(e) {
-      document.getElementById('cleanOutput').innerText = 'Error: ' + e.message;
-    } finally {
-      btn.disabled = false; btn.innerText = 'CLEAN & FORMAT';
-    }
+    } catch(e) { document.getElementById('cleanOutput').innerText = 'Error: ' + e.message; } finally { btn.disabled = false; btn.innerText = 'CLEAN & FORMAT'; }
   }
 
   function downloadClean() {
     if(!lastCleanCode) return;
     const blob = new Blob([lastCleanCode], { type: 'text/javascript' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'deobf_by_lrz.js';
-    a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'deobf_by_lrz.js'; a.click();
   }
 
-  // Init
   checkAuthState();
 </script>
 </body>
