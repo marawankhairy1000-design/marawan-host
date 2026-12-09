@@ -4,17 +4,16 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const cheerio = require('cheerio');
 const JSZip = require('jszip');
-const { chromium: playwright } = require('playwright-core');
 const chromium = require('@sparticuz/chromium');
+const puppeteer = require('puppeteer-core');
 const prettier = require('prettier');
 
 const MAX_BODY = 4 * 1024 * 1024;
-const TIMEOUT = 30000;
+const TIMEOUT = 8000; // 8 ثواني عشان نلحق وقت Vercel
 const SNAP_DIR = path.join('/tmp', 'lrz-snapshots');
-const VERSION = '15.0.0';
+const VERSION = '16.0.0';
 const BLACKLIST = ['localhost', '127.0.0.1'];
 
-// -- Rate Limit --
 const rate = new Map();
 function rateLimit(req, res, max = 20) {
   const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
@@ -22,7 +21,7 @@ function rateLimit(req, res, max = 20) {
   const e = rate.get(ip) || { start: now, count: 0 };
   if (now - e.start > 60000) { e.start = now; e.count = 0; }
   e.count++; rate.set(ip, e);
-  if (e.count > max) { send(res, 429, { error: 'Rate limit reached. Please wait.' }); return true; }
+  if (e.count > max) { send(res, 429, { error: 'Rate limit reached.' }); return true; }
   return false;
 }
 
@@ -41,63 +40,62 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-// -- Browser launch --
-async function getBrowser() {
-  return await playwright.launch({
-    args: chromium.args,
-    executablePath: await chromium.executablePath(),
-    headless: true, // ✅ التعديل هنا
-  });
-}
-
-// -- Capture page + assets --
 async function renderAndCapture(url) {
-  const browser = await getBrowser();
+  const browser = await puppeteer.launch({
+    args: [...chromium.args, '--hide-scrollbars', '--disable-web-security'],
+    defaultViewport: chromium.defaultViewport,
+    executablePath: await chromium.executablePath(),
+    headless: chromium.headless,
+  });
+
   const page = await browser.newPage();
   const assets = new Map();
 
-  // نعترض كل الطلبات ونحفظ الملفات (CSS, JS, Images, Fonts)
-  await page.route('**/*', async (route) => {
-    const req = route.request();
-    const type = req.resourceType();
-    const reqUrl = req.url();
-
-    if (['stylesheet', 'script', 'image', 'font'].includes(type) && !reqUrl.startsWith('data:')) {
-      try {
-        const response = await route.fetch();
-        if (response.ok()) {
-          const buffer = await response.body();
-          assets.set(reqUrl, { buffer, type: response.headers()['content-type'] || '' });
-        }
-      } catch (e) {}
-    }
-    await route.continue();
-  });
-
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: TIMEOUT });
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
+    await new Promise(r => setTimeout(r, 2000)); // نستنى الـ JS يشتغل
 
-    // Scroll عشان تحميل الصور اللي بتظهر متأخر
-    await page.evaluate(async () => {
-      await new Promise((resolve) => {
-        let totalHeight = 0;
-        const timer = setInterval(() => {
-          window.scrollBy(0, 300);
-          totalHeight += 300;
-          if (totalHeight >= document.body.scrollHeight) { clearInterval(timer); resolve(); }
-        }, 100);
-      });
+    const html = await page.content();
+    const pageUrl = page.url();
+
+    const $ = cheerio.load(html);
+    const assetUrls = new Set();
+    
+    $('script[src], link[href], img[src], source[src]').each((_, el) => {
+      const attr = $(el).attr('src') ? 'src' : 'href';
+      const orig = $(el).attr(attr);
+      if (!orig || orig.startsWith('data:')) return;
+      try {
+        const abs = new URL(orig, pageUrl).href;
+        if (abs.startsWith('http')) assetUrls.add(abs);
+      } catch {}
     });
 
-    await page.waitForTimeout(2000);
-    const html = await page.content();
-    return { html, pageUrl: page.url(), assets };
+    for (const assetUrl of assetUrls) {
+      try {
+        // بنستخدم المتصفح نفسه عشان يجيب الملفات عشان نتخطى الحماية
+        const res = await page.evaluate(async (u) => {
+          try {
+            const r = await fetch(u);
+            if (!r.ok) return null;
+            const buf = await r.arrayBuffer();
+            return Array.from(new Uint8Array(buf));
+          } catch { return null; }
+        }, assetUrl);
+        
+        if (res) {
+          const buffer = Buffer.from(res);
+          assets.set(assetUrl, { buffer });
+        }
+      } catch {}
+    }
+
+    return { html, pageUrl, assets };
   } finally {
     await browser.close();
   }
 }
 
-// -- Fix links inside HTML so it works offline --
 function processFiles(html, pageUrl, assets) {
   const $ = cheerio.load(html);
   const files = new Map();
@@ -107,7 +105,7 @@ function processFiles(html, pageUrl, assets) {
     try {
       const u = new URL(assetUrl);
       let ext = path.extname(u.pathname).split('?')[0];
-      if (!ext) ext = data.type.includes('css') ? '.css' : data.type.includes('javascript') ? '.js' : '.bin';
+      if (!ext) ext = '.bin';
 
       const filename = (u.pathname.split('/').pop() || 'file').split('?')[0] || `file${ext}`;
       const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || `file${ext}`;
@@ -176,7 +174,7 @@ module.exports = async function handler(req, res) {
       if (rateLimit(req, res)) return;
       const body = await readBody(req);
       const target = new URL(body.url.includes('://') ? body.url : 'https://' + body.url);
-
+      
       if (BLACKLIST.includes(target.hostname.toLowerCase())) return send(res, 403, { error: 'BLACKLISTED TARGET' });
 
       const captured = await renderAndCapture(target.href);
@@ -196,7 +194,7 @@ module.exports = async function handler(req, res) {
 
       const zip = new JSZip();
       for (const [name, data] of files) zip.file(name, data);
-
+      
       const buffer = await zip.generateAsync({ type: 'nodebuffer' });
       res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="lrz_site.zip"' });
       return res.end(buffer);
