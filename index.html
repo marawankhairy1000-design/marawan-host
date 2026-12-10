@@ -6,7 +6,6 @@
   <title>LRZ — Upload</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-
     body {
       min-height: 100vh;
       background: #0a0a0a;
@@ -16,7 +15,6 @@
       padding: 24px;
       color: #ffffff;
     }
-
     .card {
       background: #111111;
       border: 1px solid #222222;
@@ -25,22 +23,15 @@
       width: 100%;
       max-width: 480px;
       box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 24px 64px rgba(0,0,0,0.6);
-      transition: border-color 0.3s ease;
     }
-
-    .card:hover { border-color: #333333; }
-
     .logo {
       font-size: 42px;
       font-weight: 800;
       letter-spacing: -2px;
       text-align: center;
       margin-bottom: 8px;
-      color: #ffffff;
     }
-
     .logo span { color: #666666; }
-
     .subtitle {
       text-align: center;
       color: #666666;
@@ -49,7 +40,6 @@
       text-transform: uppercase;
       margin-bottom: 36px;
     }
-
     .drop-zone {
       border: 1px dashed #333333;
       border-radius: 16px;
@@ -59,149 +49,60 @@
       transition: all 0.25s ease;
       background: #0d0d0d;
     }
-
-    .drop-zone:hover,
-    .drop-zone.dragover {
+    .drop-zone:hover, .drop-zone.dragover {
       border-color: #ffffff;
       background: #141414;
     }
-
     .drop-zone svg {
-      width: 40px;
-      height: 40px;
-      stroke: #666666;
-      margin-bottom: 16px;
-      transition: stroke 0.25s ease;
+      width: 40px; height: 40px; stroke: #666666; margin-bottom: 16px;
     }
-
     .drop-zone:hover svg { stroke: #ffffff; }
-
-    .drop-zone p {
-      color: #888888;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
+    .drop-zone p { color: #888888; font-size: 14px; line-height: 1.6; }
     .drop-zone p strong { color: #ffffff; font-weight: 600; }
-
     input[type="file"] { display: none; }
-
     .btn {
-      width: 100%;
-      padding: 16px;
-      margin-top: 20px;
-      border: none;
-      border-radius: 14px;
-      background: #ffffff;
-      color: #0a0a0a;
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-      transition: all 0.25s ease;
+      width: 100%; padding: 16px; margin-top: 20px; border: none; border-radius: 14px;
+      background: #ffffff; color: #0a0a0a; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: all 0.25s ease;
     }
-
-    .btn:hover:not(:disabled) {
-      background: #e0e0e0;
-      transform: translateY(-1px);
-    }
-
-    .btn:disabled {
-      background: #222222;
-      color: #555555;
-      cursor: not-allowed;
-    }
-
+    .btn:hover:not(:disabled) { background: #e0e0e0; transform: translateY(-1px); }
+    .btn:disabled { background: #222222; color: #555555; cursor: not-allowed; }
     .progress-track {
-      margin-top: 20px;
-      height: 3px;
-      background: #1a1a1a;
-      border-radius: 4px;
-      overflow: hidden;
-      display: none;
+      margin-top: 20px; height: 3px; background: #1a1a1a; border-radius: 4px;
+      overflow: hidden; display: none;
     }
-
     .progress-fill {
-      height: 100%;
-      width: 0;
-      background: #ffffff;
-      border-radius: 4px;
+      height: 100%; width: 0; background: #ffffff; border-radius: 4px;
       transition: width 0.4s ease;
     }
-
     .result { margin-top: 24px; display: none; }
-
     .result-label {
-      font-size: 11px;
-      color: #666666;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 10px;
-      font-weight: 600;
+      font-size: 11px; color: #666666; text-transform: uppercase;
+      letter-spacing: 1px; margin-bottom: 10px; font-weight: 600;
     }
-
     .link-row {
-      display: flex;
-      gap: 8px;
-      background: #0d0d0d;
-      border: 1px solid #222222;
-      border-radius: 12px;
-      padding: 4px;
+      display: flex; gap: 8px; background: #0d0d0d; border: 1px solid #222222;
+      border-radius: 12px; padding: 4px;
     }
-
     .link-row input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      padding: 10px 12px;
-      color: #cccccc;
-      font-size: 12px;
-      outline: none;
-      direction: ltr;
+      flex: 1; background: transparent; border: none; padding: 10px 12px;
+      color: #cccccc; font-size: 12px; outline: none; direction: ltr;
       font-family: 'SF Mono', 'Fira Code', monospace;
     }
-
     .copy-btn {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 10px;
-      background: #1a1a1a;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s ease;
-      white-space: nowrap;
+      padding: 10px 16px; border: none; border-radius: 10px; background: #1a1a1a;
+      color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-
     .copy-btn:hover { background: #2a2a2a; }
-
     .status {
-      text-align: center;
-      margin-top: 16px;
-      font-size: 13px;
-      color: #888888;
+      text-align: center; margin-top: 16px; font-size: 13px; color: #888888;
       min-height: 20px;
     }
-
     .status.error { color: #ff5555; }
     .status.success { color: #50fa7b; }
-
     .preview { margin-top: 16px; text-align: center; }
-
-    .preview video,
-    .preview audio {
-      width: 100%;
-      border-radius: 12px;
-      margin-top: 8px;
-    }
-
-    .preview img {
-      max-width: 100%;
-      border-radius: 12px;
-      max-height: 180px;
-      margin-top: 8px;
-    }
+    .preview video, .preview audio { width: 100%; border-radius: 12px; margin-top: 8px; }
+    .preview img { max-width: 100%; border-radius: 12px; max-height: 180px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -253,18 +154,11 @@
     let selectedFile = null;
 
     dropZone.addEventListener('click', () => fileInput.click());
-
     fileInput.addEventListener('change', (e) => {
       if (e.target.files.length) handleFile(e.target.files[0]);
     });
-
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
       dropZone.classList.remove('dragover');
@@ -283,7 +177,6 @@
 
     uploadBtn.addEventListener('click', async () => {
       if (!selectedFile) return;
-
       uploadBtn.disabled = true;
       statusEl.textContent = 'Uploading...';
       statusEl.className = 'status';
@@ -293,18 +186,12 @@
       try {
         const formData = new FormData();
         formData.append('file', selectedFile);
-
         progressFill.style.width = '60%';
 
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData
-        });
-
+        const response = await fetch('/api/upload', { method: 'POST', body: formData });
         progressFill.style.width = '90%';
 
         if (!response.ok) throw new Error('Upload failed');
-
         const data = await response.json();
 
         progressFill.style.width = '100%';
@@ -317,20 +204,14 @@
         const type = selectedFile.type;
         if (type.startsWith('video/')) {
           const v = document.createElement('video');
-          v.src = data.url;
-          v.controls = true;
-          preview.appendChild(v);
+          v.src = data.url; v.controls = true; preview.appendChild(v);
         } else if (type.startsWith('image/')) {
           const img = document.createElement('img');
-          img.src = data.url;
-          preview.appendChild(img);
+          img.src = data.url; preview.appendChild(img);
         } else if (type.startsWith('audio/')) {
           const a = document.createElement('audio');
-          a.src = data.url;
-          a.controls = true;
-          preview.appendChild(a);
+          a.src = data.url; a.controls = true; preview.appendChild(a);
         }
-
       } catch (err) {
         statusEl.textContent = 'Error: ' + err.message;
         statusEl.className = 'status error';
