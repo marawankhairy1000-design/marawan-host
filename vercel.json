@@ -1,13 +1,5 @@
 {
-  "version": 2,
-  "framework": null,
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 60,
-      "memory": 1024
-    }
-  },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" }
+    { "source": "/api/upload", "destination": "/api/index" }
   ]
 }
