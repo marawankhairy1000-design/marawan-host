@@ -2,8 +2,7 @@
 
 const { put } = require('@vercel/blob');
 
-const MAX_BODY = 4 * 1024 * 1024; // 4MB (حد Vercel)
-const BLACKLIST = ['localhost', '127.0.0.1'];
+const MAX_BODY = 4 * 1024 * 1024; // 4MB
 
 function send(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -77,6 +76,7 @@ module.exports = async function handler(req, res) {
         return send(res, 413, { error: 'File too large (max 4MB)' });
       }
 
+      // المفتاح: access يجب أن يكون 'public' ليتوافق مع متجر Public
       const blob = await put(filePart.filename, filePart.data, {
         access: 'public',
         addRandomSuffix: true,
@@ -88,7 +88,7 @@ module.exports = async function handler(req, res) {
 
     return send(res, 404, { error: 'Not found' });
   } catch (e) {
-    console.error(e);
+    console.error('UPLOAD ERROR:', e);
     return send(res, 500, { error: e.message });
   }
 };
