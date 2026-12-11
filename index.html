@@ -1,232 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LRZ — Upload</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-    body {
-      min-height: 100vh;
-      background: #0a0a0a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      color: #ffffff;
-    }
-    .card {
-      background: #111111;
-      border: 1px solid #222222;
-      border-radius: 24px;
-      padding: 48px 40px;
-      width: 100%;
-      max-width: 480px;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 24px 64px rgba(0,0,0,0.6);
-    }
-    .logo {
-      font-size: 42px;
-      font-weight: 800;
-      letter-spacing: -2px;
-      text-align: center;
-      margin-bottom: 8px;
-    }
-    .logo span { color: #666666; }
-    .subtitle {
-      text-align: center;
-      color: #666666;
-      font-size: 13px;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      margin-bottom: 36px;
-    }
-    .drop-zone {
-      border: 1px dashed #333333;
-      border-radius: 16px;
-      padding: 40px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      background: #0d0d0d;
-    }
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: #ffffff;
-      background: #141414;
-    }
-    .drop-zone svg {
-      width: 40px; height: 40px; stroke: #666666; margin-bottom: 16px;
-    }
-    .drop-zone:hover svg { stroke: #ffffff; }
-    .drop-zone p { color: #888888; font-size: 14px; line-height: 1.6; }
-    .drop-zone p strong { color: #ffffff; font-weight: 600; }
-    input[type="file"] { display: none; }
-    .btn {
-      width: 100%; padding: 16px; margin-top: 20px; border: none; border-radius: 14px;
-      background: #ffffff; color: #0a0a0a; font-size: 15px; font-weight: 700;
-      cursor: pointer; transition: all 0.25s ease;
-    }
-    .btn:hover:not(:disabled) { background: #e0e0e0; transform: translateY(-1px); }
-    .btn:disabled { background: #222222; color: #555555; cursor: not-allowed; }
-    .progress-track {
-      margin-top: 20px; height: 3px; background: #1a1a1a; border-radius: 4px;
-      overflow: hidden; display: none;
-    }
-    .progress-fill {
-      height: 100%; width: 0; background: #ffffff; border-radius: 4px;
-      transition: width 0.4s ease;
-    }
-    .result { margin-top: 24px; display: none; }
-    .result-label {
-      font-size: 11px; color: #666666; text-transform: uppercase;
-      letter-spacing: 1px; margin-bottom: 10px; font-weight: 600;
-    }
-    .link-row {
-      display: flex; gap: 8px; background: #0d0d0d; border: 1px solid #222222;
-      border-radius: 12px; padding: 4px;
-    }
-    .link-row input {
-      flex: 1; background: transparent; border: none; padding: 10px 12px;
-      color: #cccccc; font-size: 12px; outline: none; direction: ltr;
-      font-family: 'SF Mono', 'Fira Code', monospace;
-    }
-    .copy-btn {
-      padding: 10px 16px; border: none; border-radius: 10px; background: #1a1a1a;
-      color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .copy-btn:hover { background: #2a2a2a; }
-    .status {
-      text-align: center; margin-top: 16px; font-size: 13px; color: #888888;
-      min-height: 20px;
-    }
-    .status.error { color: #ff5555; }
-    .status.success { color: #50fa7b; }
-    .preview { margin-top: 16px; text-align: center; }
-    .preview video, .preview audio { width: 100%; border-radius: 12px; margin-top: 8px; }
-    .preview img { max-width: 100%; border-radius: 12px; max-height: 180px; margin-top: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raw Script Uploader</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: #0a0a0f; color: #e0e0e0; margin: 0; padding: 30px 15px; min-height: 100vh; }
+  .container { max-width: 750px; margin: auto; background: #14141c; padding: 30px; border-radius: 16px; border: 1px solid #1f1f2e; box-shadow: 0 0 40px #00c8ff22; }
+  h1 { color: #00c8ff; text-align: center; margin: 0 0 6px; font-size: 24px; }
+  .subtitle { text-align: center; color: #888; font-size: 13px; margin-bottom: 25px; }
+  label { display: block; margin: 18px 0 8px; color: #aaa; font-size: 14px; }
+  .file-drop { border: 2px dashed #2a2a3a; border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: .2s; background: #0a0a0f; }
+  .file-drop:hover, .file-drop.drag { border-color: #00c8ff; background: #00c8ff11; }
+  .file-drop .icon { font-size: 36px; display: block; margin-bottom: 8px; }
+  .file-info { margin-top: 10px; padding: 10px 14px; background: #00c8ff11; border: 1px solid #00c8ff44; border-radius: 8px; color: #00c8ff; font-size: 13px; display: none; }
+  .file-info.show { display: block; }
+  button { margin-top: 18px; width: 100%; padding: 14px; background: linear-gradient(135deg, #00c8ff, #0077ff); color: #000; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .result { margin-top: 25px; padding: 20px; background: #0a0a0f; border: 1px solid #00c8ff44; border-radius: 12px; display: none; }
+  .result.active { display: block; }
+  .result h3 { color: #00c8ff; margin: 0 0 10px; font-size: 16px; }
+  pre { background: #000; padding: 15px; border-radius: 8px; overflow-x: auto; color: #7fff7f; font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; border: 1px solid #1f1f2e; }
+  .url-box { color: #ffb86c; font-size: 12px; word-break: break-all; background: #000; padding: 10px; border-radius: 8px; border: 1px solid #1f1f2e; margin-bottom: 10px;}
+  .copy-btn { background: #2a2a3a; color: #e0e0e0; margin-top: 8px; padding: 8px 14px; font-size: 13px; width: auto; border-radius: 6px; cursor: pointer; }
+  .copy-btn:hover { background: #00c8ff; color: #000; }
+</style>
 </head>
 <body>
-  <div class="card">
-    <div class="logo">LRZ<span>.</span></div>
-    <div class="subtitle">Upload & Get Link</div>
+<div class="container">
+  <h1>⚡ Raw Script Uploader</h1>
+  <p class="subtitle">ارفع ملف .lua ← خذ رابط raw + كود loadstring جاهز</p>
 
-    <div class="drop-zone" id="dropZone">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="17 8 12 3 7 8"/>
-        <line x1="12" y1="3" x2="12" y2="15"/>
-      </svg>
-      <p><strong>Click to upload</strong> or drag and drop</p>
-      <p style="font-size: 12px; margin-top: 6px; color: #555555;">MP4, MP3, JPG, PNG — max 4.5 MB</p>
-    </div>
-    <input type="file" id="fileInput" accept="video/*,audio/*,image/*">
-
-    <button class="btn" id="uploadBtn" disabled>Upload</button>
-
-    <div class="progress-track" id="progressTrack">
-      <div class="progress-fill" id="progressFill"></div>
-    </div>
-
-    <div class="status" id="status"></div>
-
-    <div class="result" id="result">
-      <div class="result-label">Direct Link</div>
-      <div class="link-row">
-        <input type="text" id="linkInput" readonly>
-        <button class="copy-btn" id="copyBtn">Copy</button>
-      </div>
-      <div class="preview" id="preview"></div>
-    </div>
+  <label>📁 اختر ملف .lua:</label>
+  <div class="file-drop" id="drop">
+    <span class="icon">📄</span>
+    <div>اسحب الملف هنا أو اضغط للاختيار</div>
   </div>
+  <input type="file" id="fileInput" accept=".lua,.txt" style="display:none">
+  <div class="file-info" id="fileInfo"></div>
 
-  <script>
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const uploadBtn = document.getElementById('uploadBtn');
-    const progressTrack = document.getElementById('progressTrack');
-    const progressFill = document.getElementById('progressFill');
-    const statusEl = document.getElementById('status');
-    const result = document.getElementById('result');
-    const linkInput = document.getElementById('linkInput');
-    const copyBtn = document.getElementById('copyBtn');
-    const preview = document.getElementById('preview');
+  <button id="uploadBtn" onclick="upload()">⬆️ رفع وتوليد الكود</button>
 
-    let selectedFile = null;
+  <div class="result" id="result">
+    <h3>✅ تم الرفع بنجاح</h3>
+    <label>🔗 رابط Raw المباشر:</label>
+    <div class="url-box" id="urlOut"></div>
+    <label>📋 كود loadstring (انسخه وحطه في دلتا):</label>
+    <pre id="codeOut"></pre>
+    <button class="copy-btn" onclick="copyCode()">📋 نسخ الكود</button>
+  </div>
+</div>
 
-    dropZone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length) handleFile(e.target.files[0]);
+<script>
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('fileInput');
+const fileInfo = document.getElementById('fileInfo');
+let selectedFile = null;
+
+drop.addEventListener('click', () => fileInput.click());
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+fileInput.addEventListener('change', e => { const f = e.target.files[0]; if (f) setFile(f); });
+
+function setFile(f) {
+  if (!f.name.match(/\.(lua|txt)$/i)) return alert('❌ لازم ملف .lua أو .txt');
+  selectedFile = f;
+  fileInfo.textContent = '✅ ' + f.name + ' (' + f.size + ' بايت)';
+  fileInfo.classList.add('show');
+}
+
+async function upload() {
+  if (!selectedFile) return alert('❌ اختر ملف أول');
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري الرفع...';
+
+  try {
+    const text = await selectedFile.text();
+    
+    // هنا بنستخدم سيرفر Paste.rs عشان يرفع الكود ويدينا رابط Raw حقيقي بيشتغل في دلتا
+    const res = await fetch('https://paste.rs/', {
+        method: 'POST',
+        body: text
     });
-    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-    });
+    
+    if (!res.ok) throw new Error('فشل الاتصال بسيرفر الرفع');
+    const rawUrl = await res.text();
+    
+    // كود اللودسترينج الجاهز
+    const code = `loadstring(game:HttpGet("${rawUrl.trim()}", true))()`;
 
-    function handleFile(file) {
-      selectedFile = file;
-      uploadBtn.disabled = false;
-      statusEl.textContent = file.name + ' — ' + (file.size / 1024 / 1024).toFixed(2) + ' MB';
-      statusEl.className = 'status';
-      result.style.display = 'none';
-      progressTrack.style.display = 'none';
-      progressFill.style.width = '0';
-    }
+    document.getElementById('urlOut').textContent = rawUrl.trim();
+    document.getElementById('codeOut').textContent = code;
+    
+    document.getElementById('result').classList.add('active');
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    alert('❌ ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬆️ رفع وتوليد الكود';
+  }
+}
 
-    uploadBtn.addEventListener('click', async () => {
-      if (!selectedFile) return;
-      uploadBtn.disabled = true;
-      statusEl.textContent = 'Uploading...';
-      statusEl.className = 'status';
-      progressTrack.style.display = 'block';
-      progressFill.style.width = '30%';
-
-      try {
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-        progressFill.style.width = '60%';
-
-        const response = await fetch('/api/upload', { method: 'POST', body: formData });
-        progressFill.style.width = '90%';
-
-        if (!response.ok) throw new Error('Upload failed');
-        const data = await response.json();
-
-        progressFill.style.width = '100%';
-        statusEl.textContent = 'Upload complete';
-        statusEl.className = 'status success';
-        linkInput.value = data.url;
-        result.style.display = 'block';
-
-        preview.innerHTML = '';
-        const type = selectedFile.type;
-        if (type.startsWith('video/')) {
-          const v = document.createElement('video');
-          v.src = data.url; v.controls = true; preview.appendChild(v);
-        } else if (type.startsWith('image/')) {
-          const img = document.createElement('img');
-          img.src = data.url; preview.appendChild(img);
-        } else if (type.startsWith('audio/')) {
-          const a = document.createElement('audio');
-          a.src = data.url; a.controls = true; preview.appendChild(a);
-        }
-      } catch (err) {
-        statusEl.textContent = 'Error: ' + err.message;
-        statusEl.className = 'status error';
-        progressFill.style.width = '0';
-      } finally {
-        uploadBtn.disabled = false;
-      }
-    });
-
-    copyBtn.addEventListener('click', () => {
-      linkInput.select();
-      document.execCommand('copy');
-      copyBtn.textContent = 'Copied';
-      setTimeout(() => copyBtn.textContent = 'Copy', 2000);
-    });
-  </script>
+function copyCode() {
+  const text = document.getElementById('codeOut').textContent;
+  navigator.clipboard.writeText(text).then(() => alert('✅ تم نسخ الكود بنجاح'));
+}
+</script>
 </body>
 </html>
