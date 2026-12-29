@@ -1,5 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/api/upload", "destination": "/api/index" }
-  ]
-}
