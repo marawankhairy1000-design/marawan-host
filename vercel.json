@@ -1,0 +1,6 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/raw/:id", "destination": "/api/raw?id=:id" }
+  ]
+}
